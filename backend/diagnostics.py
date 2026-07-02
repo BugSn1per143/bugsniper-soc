@@ -264,7 +264,7 @@ class _Diag:
         # of THREAT_CATEGORIES so they never inflate the attack gauge.
         alerts = [{
             "id": f"diag-{i}", "severity": f["severity"], "category": f["category"],
-            "title": "🩺 " + f["title"], "detail": f["detail"],
+            "title": f["title"], "detail": f["detail"],
             "source": "diagnostics", "time": f["time"],
         } for i, f in enumerate(findings)]
         return {"findings": findings, "count": len(findings),

@@ -317,7 +317,7 @@ def check_tamper() -> bool:
                 _watchdog["profiles_enabled"] = True
         notifier.process([{
             "id": "firewall-tamper", "severity": "critical", "category": "Attack",
-            "title": "🔥 Firewall disabled (tamper)", "detail": detail + reenabled,
+            "title": "Firewall disabled (tamper)", "detail": detail + reenabled,
             "source": "firewall-watchdog", "time": time.time(),
         }])
         eventlog.record("firewall", "tamper", {

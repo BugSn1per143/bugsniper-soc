@@ -226,7 +226,7 @@ class _EDR:
             if sev == "critical" and action in ("auto-killed",):
                 notifier.process([{
                     "id": self._aid(pid, kind), "severity": "critical",
-                    "title": "🧬 " + _title(kind, name), "detail": detail,
+                    "title": _title(kind, name), "detail": detail,
                 }])
 
         findings.sort(key=lambda f: _RANK.get(f["severity"], 0), reverse=True)
@@ -250,7 +250,7 @@ class _EDR:
         # counts toward the threat gauge), so the gauge reacts to fileless/C2.
         alerts = [{
             "id": f["id"], "severity": f["severity"], "category": "Intrusion",
-            "title": "🧬 " + f["title"], "detail": f["detail"],
+            "title": f["title"], "detail": f["detail"],
             "source": f["source"], "time": f["time"],
         } for f in findings]
         return {

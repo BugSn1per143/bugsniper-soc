@@ -66,8 +66,7 @@ const fmtUptime = (s) => { const d=~~(s/86400),h=~~(s%86400/3600),m=~~(s%3600/60
 function fmtTime(iso){ if(!iso)return "—"; const d=new Date(iso); return isNaN(d)?"—":
   d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const flagEmoji = (cc) => { if(!cc||cc.length!==2)return "🏴";
-  return String.fromCodePoint(...[...cc.toUpperCase()].map(c=>0x1F1E6+c.charCodeAt(0)-65)); };
+const flagEmoji = (cc) => "";
 
 async function api(path, body){
   const opt = body ? { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body) } : {};
@@ -165,13 +164,13 @@ function renderTriageBar(t){
 function docHtml(d){
   if(!d) return "";
   const list=(arr)=>(arr||[]).map(x=>`<li>${esc(x)}</li>`).join("");
-  return `<div class="doc-mitre">🎯 ${esc(d.mitre||"—")}</div>
+  return `<div class="doc-mitre">${esc(d.mitre||"—")}</div>
     <div class="doc-sum">${esc(d.summary||"")}</div>
     ${d.why?`<div class="doc-why"><b>Why it fired:</b> ${esc(d.why)}</div>`:""}
     <div class="doc-cols">
-      <div class="doc-block"><h5>🔍 Investigate</h5><ul>${list(d.investigate)}</ul></div>
-      <div class="doc-block"><h5>🛡 Respond</h5><ul>${list(d.respond)}</ul></div>
-      <div class="doc-block"><h5>⚠ Common false positives</h5><ul>${list(d.false_positives)}</ul></div>
+      <div class="doc-block"><h5>Investigate</h5><ul>${list(d.investigate)}</ul></div>
+      <div class="doc-block"><h5>Respond</h5><ul>${list(d.respond)}</ul></div>
+      <div class="doc-block"><h5>Common false positives</h5><ul>${list(d.false_positives)}</ul></div>
     </div>`;
 }
 function queueMatches(a){
@@ -190,7 +189,7 @@ function renderQueue(history){
     ||(stOrder[a.status||"open"]-stOrder[b.status||"open"])
     ||rank[a.severity]-rank[b.severity]||b.last_seen-a.last_seen);
   if(!rows.length){
-    tb.innerHTML=`<tr><td colspan="8"><div class="empty">✓ No alerts in this view — system nominal</div></td></tr>`;
+    tb.innerHTML=`<tr><td colspan="8"><div class="empty">No alerts in this view — system nominal</div></td></tr>`;
     return;
   }
   tb.innerHTML=rows.map(a=>{
@@ -199,7 +198,7 @@ function renderQueue(history){
     const decided=a.status==="closed"&&a.disposition;
     const id=esc(a.id), title=esc(a.title);
     const mitre=(a.doc&&a.doc.mitre)?esc((a.doc.mitre.split("—")[0]||"").trim()):"—";
-    const vBadge=`<span class="verdict ${v.cls}" title="${decided?"Resolved by analyst":"Auto-triaged · "+(a.confidence||0)+"% confidence"}">${decided?"✓ ":""}${v.label}${decided?"":` ${a.confidence||0}%`}</span>`;
+    const vBadge=`<span class="verdict ${v.cls}" title="${decided?"Resolved by analyst":"Auto-triaged · "+(a.confidence||0)+"% confidence"}">${decided?"":""}${v.label}${decided?"":` ${a.confidence||0}%`}</span>`;
     const expanded=openRows.has(a.id);
     const mainRow=`<tr class="q-row ${a.severity} ${a.active?"":"q-stale"} ${expanded?"q-open":""}" data-qrow="${id}">
       <td><span class="qstatus ${st.cls}">${st.label}</span></td>
@@ -209,9 +208,9 @@ function renderQueue(history){
       <td class="q-cat">${esc(a.category)}${a.count>1?` ·×${a.count}`:""}</td>
       <td class="q-alert"><b>${title}</b><span class="q-detail">${esc(a.detail)}</span></td>
       <td><span class="tid-pill">${mitre}</span></td>
-      <td><button class="btn-sm invest" data-qrow="${id}">${expanded?"▾ Close":"🔎 Investigate"}</button></td></tr>`;
+      <td><button class="btn-sm invest" data-qrow="${id}">${expanded?"▾ Close":"Investigate"}</button></td></tr>`;
     if(!expanded) return mainRow;
-    const note=a.disposition_note?`<div class="a-reason note-line">📝 ${esc(a.disposition_note)}${a.disposition_time?` · ${esc(a.disposition_time)}`:""}</div>`:"";
+    const note=a.disposition_note?`<div class="a-reason note-line">${esc(a.disposition_note)}${a.disposition_time?` · ${esc(a.disposition_time)}`:""}</div>`:"";
     const tbtn=(verd,lbl)=>`<button class="tri-btn ${VERDICT_META[verd].cls} ${a.disposition===verd?"on":""}" data-triage="${id}" data-verdict="${verd}" data-title="${title}">${lbl}</button>`;
     const invBtn=a.status==="investigating"
       ? `<button class="tri-btn inv on" data-triage="${id}" data-verdict="investigating" data-title="${title}">Investigating…</button>`
@@ -223,7 +222,7 @@ function renderQueue(history){
       <div class="a-doc">${docHtml(a.doc)}</div>
       <div class="drawer-actions">
         <span class="da-label">Disposition:</span>
-        ${invBtn}${tbtn("true_positive","✔ True Positive")}${tbtn("false_positive","✖ False Positive")}${tbtn("benign","● Benign")}${reopen}
+        ${invBtn}${tbtn("true_positive","True Positive")}${tbtn("false_positive","False Positive")}${tbtn("benign","● Benign")}${reopen}
       </div></div></td></tr>`;
     return mainRow+drawer;
   }).join("");
@@ -294,7 +293,7 @@ function renderProcesses(procs){
 function renderAuth(sec){
   $("auth-fail").textContent=`${sec.failed_logins||0} fail`;
   const box=$("auth-box");
-  if(!sec.available){ box.innerHTML=`<div class="note">🔒 ${esc(sec.note||"Security log unavailable")}</div>`; return; }
+  if(!sec.available){ box.innerHTML=`<div class="note">${esc(sec.note||"Security log unavailable")}</div>`; return; }
   if(!sec.events.length){ box.innerHTML=`<div class="note">No recent authentication events</div>`; return; }
   box.innerHTML=`<table class="data-table"><thead><tr><th>Time</th><th>Event</th><th>User</th><th>Source</th></tr></thead><tbody>
     ${sec.events.map(e=>`<tr><td>${fmtTime(e.time)}</td><td><span class="tag ${e.kind}">${esc(e.label)}</span></td>
@@ -338,7 +337,7 @@ function renderHealth(h){
   const box=$("health-box");
   $("health-count").textContent=(h&&h.crashes)||0;
   if(!h||!h.available){ box.innerHTML=`<div class="note">${esc((h&&h.note)||"Reading event logs…")}</div>`; return; }
-  if(!h.events.length){ box.innerHTML=`<div class="note">✓ No crashes or stability faults recently</div>`; return; }
+  if(!h.events.length){ box.innerHTML=`<div class="note">No crashes or stability faults recently</div>`; return; }
   box.innerHTML=`<table class="data-table"><thead><tr><th>Time</th><th>Event</th><th>Source</th></tr></thead><tbody>
     ${h.events.map(e=>`<tr><td>${fmtTime(e.time)}</td><td><span class="tag fail">#${e.id}</span> ${esc(e.message||"")}</td>
       <td>${esc(e.source||"—")}</td></tr>`).join("")}</tbody></table>`;
@@ -443,7 +442,7 @@ function renderBehavior(b){
   if(!b) return;
   $("edr-count").textContent=b.count||0;
   const tb=$("edr-table").querySelector("tbody"), f=b.findings||[];
-  if(!f.length){ tb.innerHTML=`<tr><td colspan="6"><div class="note">${b.enabled===false?"Behaviour EDR is disabled in Settings.":"✓ No hidden / fileless threats — watching process behaviour live."}</div></td></tr>`; return; }
+  if(!f.length){ tb.innerHTML=`<tr><td colspan="6"><div class="note">${b.enabled===false?"Behaviour EDR is disabled in Settings.":"No hidden / fileless threats — watching process behaviour live."}</div></td></tr>`; return; }
   tb.innerHTML=f.map(x=>`<tr class="${x.severity==="critical"?"flag":""}">
     <td><span class="threat-pill ${x.severity}">${x.severity}</span></td>
     <td>${esc(x.name)}</td><td>${x.pid}</td>
@@ -457,14 +456,14 @@ function renderDiagnostics(d){
   if(!d) return;
   $("diag-count").textContent=d.count||0;
   const box=$("diag-list"), f=d.findings||[];
-  if(!f.length){ box.innerHTML=`<div class="note">✓ No silent performance or stability issues — your system is healthy.</div>`; return; }
+  if(!f.length){ box.innerHTML=`<div class="note">No silent performance or stability issues — your system is healthy.</div>`; return; }
   box.innerHTML=f.map((x,i)=>`<div class="diag-item ${x.severity}">
     <div class="diag-rank">${i+1}</div>
     <div class="diag-body">
       <div class="diag-top"><span class="diag-title">${esc(x.title)}</span><span class="diag-impact">${esc(x.impact||"")}</span></div>
       <div class="diag-symptom">${esc(x.symptom||"")}</div>
       <div class="diag-detail">${esc(x.detail||"")}</div>
-      <div class="diag-fix">🔧 ${esc(x.fix||"")}</div>
+      <div class="diag-fix">${esc(x.fix||"")}</div>
     </div></div>`).join("");
 }
 
@@ -476,7 +475,7 @@ function renderFwProfiles(s){
   const warn=s.all_on?"":`<button class="btn-sm block" data-fw-enable="1">ENABLE FIREWALL</button>`;
   const w=s.watchdog||{};
   const wd = w.tamper
-    ? `<span class="fw-chip off">⚠ TAMPER — firewall disabled</span>`
+    ? `<span class="fw-chip off">TAMPER — firewall disabled</span>`
     : `<span class="fw-chip on">● 24/7 WATCHDOG ACTIVE</span>`;
   const heals = w.heals ? `<span class="fw-wd-note">self-healed ${w.heals} rule(s)${w.last_heal?" · "+esc(w.last_heal):""}</span>` : "";
   box.innerHTML=`<div class="fw-prof-row">${chips}${warn}</div>
@@ -514,7 +513,7 @@ async function renderLog(){
 /* ----------------------- Actions ----------------------- */
 function flash(msg, ok=true){
   // lightweight inline toast for action results
-  pushToast({ severity: ok?"high":"critical", title: ok?"✓ "+msg:"✗ "+msg, detail:"" }, false);
+  pushToast({ severity: ok?"high":"critical", title: ok?msg:msg, detail:"" }, false);
 }
 async function doBlockIP(ip){
   if(!confirm(`Block all traffic to/from ${ip} via Windows Firewall?`)) return;
@@ -658,13 +657,13 @@ async function saveSettings(){
   try{
     const r=await api("/api/settings", buildSettingsPatch());
     if(r && r.ok){
-      m.className="settings-msg ok"; m.textContent="✓ Settings saved and applied.";
+      m.className="settings-msg ok"; m.textContent="Settings saved and applied.";
       flash("Settings saved", true);
       setTimeout(()=>{ m.textContent=""; closeSettings(); }, 900);
     } else {
-      m.className="settings-msg err"; m.textContent="✗ Save failed — please try again.";
+      m.className="settings-msg err"; m.textContent="Save failed — please try again.";
     }
-  }catch(_){ m.className="settings-msg err"; m.textContent="✗ Could not reach the server."; }
+  }catch(_){ m.className="settings-msg err"; m.textContent="Could not reach the server."; }
 }
 async function testEmail(){
   const m=$("settings-msg"); m.className="settings-msg"; m.textContent="Saving + sending test email…";
@@ -672,8 +671,8 @@ async function testEmail(){
     await api("/api/settings", buildSettingsPatch());
     const r=await api("/api/email/test");
     m.className="settings-msg "+(r.ok?"ok":"err");
-    m.textContent=r.ok?"✓ Test email sent — check your inbox.":"✗ "+(r.message||"failed");
-  }catch(_){ m.className="settings-msg err"; m.textContent="✗ Could not reach the server."; }
+    m.textContent=r.ok?"Test email sent — check your inbox.":(r.message||"failed");
+  }catch(_){ m.className="settings-msg err"; m.textContent="Could not reach the server."; }
 }
 function openSettings(){ $("settings-modal").hidden=false; loadSettings(); }
 function closeSettings(){ $("settings-modal").hidden=true; }

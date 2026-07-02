@@ -402,7 +402,7 @@ class _Guard:
             killed = self._kill_tree(culprit["pid"])
             action = "killed" if killed else "kill-failed"
 
-        title = "🦠 RANSOMWARE BEHAVIOUR DETECTED"
+        title = "RANSOMWARE BEHAVIOUR DETECTED"
         culprit_txt = (f"{culprit['name']} (PID {culprit['pid']})"
                        if culprit else "unidentified process")
         detail = (f"{'; '.join(reasons[:4])}. Suspect: {culprit_txt}."
@@ -520,7 +520,7 @@ class _Guard:
                     "id": "ransomware-active",
                     "severity": "critical" if self.state == "NEUTRALIZED" else "high",
                     "category": "Attack",
-                    "title": "🦠 Ransomware behaviour" + (" — NEUTRALISED" if self.state == "NEUTRALIZED" else " — suspicious"),
+                    "title": "Ransomware behaviour" + (" — NEUTRALISED" if self.state == "NEUTRALIZED" else " — suspicious"),
                     "detail": f"{'; '.join(inc['reasons'][:3])}. Suspect: {inc['culprit']}.",
                     "source": "ransomware-guard", "time": inc["time"],
                 })
