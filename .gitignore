@@ -1,0 +1,25 @@
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+ENV/
+
+# ---- PyInstaller build artifacts ----
+build/
+dist/
+*.spec.bak
+
+# ---- Runtime state (recreated on first run; may hold secrets) ----
+# config.json can contain SMTP credentials; the incident log + dispositions +
+# firewall ledger + seeded decoy files are all generated at runtime.
+data/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/

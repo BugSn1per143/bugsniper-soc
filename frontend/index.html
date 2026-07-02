@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BugSniper · SOC</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- ===================== HEADER ===================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-mark">
+        <svg viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+          <circle cx="20" cy="20" r="13" fill="none" stroke="#04211f" stroke-width="2.4"/>
+          <line x1="20" y1="2" x2="20" y2="11" stroke="#04211f" stroke-width="2.4"/>
+          <line x1="20" y1="29" x2="20" y2="38" stroke="#04211f" stroke-width="2.4"/>
+          <line x1="2" y1="20" x2="11" y2="20" stroke="#04211f" stroke-width="2.4"/>
+          <line x1="29" y1="20" x2="38" y2="20" stroke="#04211f" stroke-width="2.4"/>
+          <circle cx="20" cy="20" r="3.2" fill="#04211f"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>BUG<span class="accent">SNIPER</span> <em>SOC</em></h1>
+        <p>By BugSniper</p>
+      </div>
+    </div>
+
+    <div class="host-strip">
+      <div class="host-item"><label>HOST</label><b id="h-host">—</b></div>
+      <div class="host-item"><label>USER</label><b id="h-user">—</b></div>
+      <div class="host-item"><label>OS</label><b id="h-os">—</b></div>
+      <div class="host-item"><label>IP</label><b id="h-ip">—</b></div>
+      <div class="host-item"><label>UPTIME</label><b id="h-uptime">—</b></div>
+    </div>
+
+    <div class="header-right">
+      <div class="admin-badge" id="admin-badge" title="">—</div>
+      <button class="icon-btn" id="open-settings" title="Settings">⚙</button>
+      <div class="conn-state" id="conn-state"><span class="dot"></span><span id="conn-label">CONNECTING</span></div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </header>
+
+  <!-- ===================== LAYOUT: SIDEBAR + CONTENT ===================== -->
+  <div class="layout">
+    <aside class="sidebar">
+      <nav class="side-nav" id="side-nav">
+        <button class="side-item on" data-view="dashboard"><span class="si-tx">Dashboard</span></button>
+        <button class="side-item" data-view="alerts"><span class="si-tx">Alert Queue</span><span class="si-badge zero" id="side-alert-badge">0</span></button>
+        <button class="side-item" data-view="map"><span class="si-tx">Attack Map</span></button>
+        <button class="side-item" data-view="ransomware"><span class="si-tx">Ransomware</span></button>
+        <button class="side-item" data-view="edr"><span class="si-tx">Behaviour EDR</span></button>
+        <button class="side-item" data-view="diagnostics"><span class="si-tx">Diagnostics</span></button>
+        <button class="side-item" data-view="traffic"><span class="si-tx">Live Traffic</span></button>
+        <button class="side-item" data-view="network"><span class="si-tx">Network</span></button>
+        <button class="side-item" data-view="processes"><span class="si-tx">Processes</span></button>
+        <button class="side-item" data-view="auth"><span class="si-tx">Authentication</span></button>
+        <button class="side-item" data-view="health"><span class="si-tx">System Health</span></button>
+        <button class="side-item" data-view="posture"><span class="si-tx">Posture &amp; Endpoint</span></button>
+        <button class="side-item" data-view="intel"><span class="si-tx">Threat Intel</span></button>
+        <button class="side-item" data-view="events"><span class="si-tx">Event Log</span></button>
+        <button class="side-item" data-view="firewall"><span class="si-tx">Firewall</span></button>
+      </nav>
+      <div class="side-foot" id="side-foot">SECURE</div>
+    </aside>
+
+    <div class="content">
+
+      <!-- ============ DASHBOARD (only 3 things) ============ -->
+      <main class="view view-dashboard" id="view-dashboard">
+        <div class="radar-wrap">
+          <div class="tr-label">● LIVE THREAT LEVEL · REAL-TIME MONITORING</div>
+          <div class="radar" id="radar">
+            <div class="radar-ring r1"></div>
+            <div class="radar-ring r2"></div>
+            <div class="radar-ring r3"></div>
+            <div class="radar-cross cx-h"></div>
+            <div class="radar-cross cx-v"></div>
+            <div class="radar-sweep"></div>
+            <div class="radar-blips" id="radar-blips"></div>
+            <div class="radar-center">
+              <div class="tr-score" id="threat-score">0</div>
+              <div class="tr-level" id="threat-level">SECURE</div>
+            </div>
+          </div>
+          <div class="tr-sublabel">ACTIVE THREATS BY SEVERITY</div>
+          <div class="sev-legend" id="sev-legend"></div>
+          <div class="radar-status ok" id="radar-status">● Monitoring — no active threats</div>
+        </div>
+
+        <div class="dash-charts">
+          <section class="panel chart-panel">
+            <div class="panel-head"><h2>Live Performance</h2>
+              <div class="legend-mini"><span class="lm cpu">CPU</span><span class="lm mem">MEM</span></div>
+            </div>
+            <div class="chart-box"><canvas id="perfChart"></canvas></div>
+          </section>
+          <section class="panel chart-panel">
+            <div class="panel-head"><h2>Network Traffic</h2>
+              <div class="legend-mini"><span class="lm down">DOWN</span><span class="lm up">UP</span></div>
+            </div>
+            <div class="chart-box"><canvas id="netChart"></canvas></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- ============ ALERT QUEUE ============ -->
+      <main class="view" id="view-alerts" hidden>
+        <div class="page-head"><h1>🚨 Alert Queue · Triage &amp; Investigation</h1>
+          <p>Every detection lands here. Work each alert Open → Investigating → Closed.</p></div>
+        <section class="panel">
+          <div class="triage-bar" id="triage-bar"></div>
+          <div class="queue-filters" id="queue-filters">
+            <button class="qf on" data-qfilter="active">Active</button>
+            <button class="qf" data-qfilter="open">Open</button>
+            <button class="qf" data-qfilter="investigating">Investigating</button>
+            <button class="qf" data-qfilter="closed">Closed</button>
+            <button class="qf" data-qfilter="all">All</button>
+            <span class="badge" id="alert-count" style="margin-left:auto">0 open</span>
+          </div>
+          <div class="table-scroll" style="max-height:calc(100vh - 270px)">
+            <table class="data-table queue-table" id="queue-table">
+              <thead><tr>
+                <th>Status</th><th>Time</th><th>Severity</th><th>Verdict</th>
+                <th>Category</th><th>Alert</th><th>ATT&amp;CK</th><th>Triage</th>
+              </tr></thead>
+              <tbody><tr><td colspan="8"><div class="empty">Scanning…</div></td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ ATTACK MAP ============ -->
+      <main class="view" id="view-map" hidden>
+        <div class="page-head"><h1>🌐 Attack Origins &amp; Threat Actors</h1>
+          <p>Live geolocation of every attacker and scanner reaching this host.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Live Attack Map</h2><span class="badge" id="map-count">0</span></div>
+          <div id="attack-map"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>🎯 Detected Attackers</h2><span class="badge" id="attacker-count">0</span></div>
+          <div class="table-scroll">
+            <table class="data-table" id="attacker-table">
+              <thead><tr>
+                <th>Source IP</th><th>Location</th><th>ISP / Org</th><th>OS (est.)</th>
+                <th>Threat</th><th>Detail</th><th>Action</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ RANSOMWARE ============ -->
+      <main class="view" id="view-ransomware" hidden>
+        <div class="page-head"><h1>🦠 RansomwareGuard · Behavioural Shield</h1>
+          <p>Stops ransomware by how it behaves — decoy tripwires, write-storm &amp; recovery-sabotage detection, auto-kill.</p></div>
+        <section class="panel rw-panel" id="rw-panel">
+          <div class="panel-head"><h2>Shield Status</h2><span class="live" id="rw-live">● ARMED</span></div>
+          <div class="rw-hero">
+            <div class="rw-state-box" id="rw-state-box">
+              <div class="rw-state" id="rw-state">PROTECTED</div>
+              <div class="rw-sub" id="rw-sub">No encryption behaviour detected</div>
+            </div>
+            <div class="rw-tiles" id="rw-tiles"></div>
+          </div>
+          <div class="rw-suspects" id="rw-suspects"></div>
+          <div class="table-scroll" style="max-height:280px">
+            <table class="data-table" id="rw-table">
+              <thead><tr><th>Time</th><th>Detection</th><th>Suspect</th><th>Response</th></tr></thead>
+              <tbody><tr><td colspan="4"><div class="note">No ransomware incidents — the guard is watching your files 24/7.</div></td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ BEHAVIOUR EDR ============ -->
+      <main class="view" id="view-edr" hidden>
+        <div class="page-head"><h1>🧬 Behaviour EDR · Hidden / Fileless Threats</h1>
+          <p>Encoded PowerShell, LOLBins, masquerading and C2 beaconing — caught by behaviour, mapped to MITRE ATT&amp;CK.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Detections</h2><span class="badge" id="edr-count">0</span></div>
+          <div class="table-scroll" style="max-height:480px">
+            <table class="data-table" id="edr-table">
+              <thead><tr><th>Threat</th><th>Process</th><th>PID</th><th>ATT&amp;CK</th><th>Detail</th><th>Response</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ DIAGNOSTICS ============ -->
+      <main class="view" id="view-diagnostics" hidden>
+        <div class="page-head"><h1>🩺 System Diagnostics · Silent Killers</h1>
+          <p>The quiet causes of a slow/dying machine, ranked — memory leaks, thrashing, runaway CPU, disk overload.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Ranked Issues</h2><span class="badge" id="diag-count">0</span></div>
+          <div class="diag-list" id="diag-list"></div>
+        </section>
+      </main>
+
+      <!-- ============ LIVE TRAFFIC ============ -->
+      <main class="view" id="view-traffic" hidden>
+        <div class="page-head"><h1>📡 Live Traffic Monitor · Packet Flow</h1>
+          <p>Packets in/out per second, inbound vs outbound flows and the busiest external peers.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Flow Overview</h2><span class="live">● LIVE</span></div>
+          <div class="flow-stats" id="flow-stats"></div>
+          <div class="table-scroll" style="max-height:380px">
+            <table class="data-table" id="talkers-table">
+              <thead><tr><th>Remote IP</th><th>Process</th><th>Inbound</th><th>Outbound</th><th>Flows</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ NETWORK ============ -->
+      <main class="view" id="view-network" hidden>
+        <div class="page-head"><h1>🔌 Network · Connections &amp; Attack Surface</h1>
+          <p>Every socket and owning process, plus all listening ports exposed on this host.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Network Connections</h2><div class="kv-mini" id="conn-stats"></div></div>
+          <div class="table-scroll" style="max-height:360px">
+            <table class="data-table" id="conn-table">
+              <thead><tr><th>Proto</th><th>Local</th><th>Remote</th><th>Status</th><th>Process</th><th>PID</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Attack Surface · Open Ports</h2><span class="badge" id="port-count">0</span></div>
+          <div class="table-scroll" style="max-height:300px">
+            <table class="data-table" id="port-table">
+              <thead><tr><th>Port</th><th>Proto</th><th>Bind</th><th>Process</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ PROCESSES ============ -->
+      <main class="view" id="view-processes" hidden>
+        <div class="page-head"><h1>⚙️ Top Processes</h1>
+          <p>Live CPU / memory ranking — suspicious paths are flagged; terminate any process.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Process List</h2></div>
+          <div class="table-scroll" style="max-height:520px">
+            <table class="data-table" id="proc-table">
+              <thead><tr><th>Process</th><th>PID</th><th>CPU%</th><th>MEM%</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ AUTHENTICATION ============ -->
+      <main class="view" id="view-auth" hidden>
+        <div class="page-head"><h1>🔑 Authentication</h1>
+          <p>Windows logon / failed-logon events (needs Administrator for the Security log).</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Logon Events</h2><span class="badge" id="auth-fail">0 fail</span></div>
+          <div class="table-scroll" id="auth-box" style="max-height:520px"></div>
+        </section>
+      </main>
+
+      <!-- ============ SYSTEM HEALTH ============ -->
+      <main class="view" id="view-health" hidden>
+        <div class="page-head"><h1>💓 System Health &amp; Vitals</h1>
+          <p>Resource vitals plus host-stability events — crashes, BSODs, unexpected shutdowns and service failures.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>System Vitals</h2></div>
+          <div class="vitals" id="vitals"></div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>Stability Events</h2><span class="badge" id="health-count">0</span></div>
+          <div class="table-scroll" id="health-box" style="max-height:360px"></div>
+        </section>
+      </main>
+
+      <!-- ============ POSTURE & ENDPOINT ============ -->
+      <main class="view" id="view-posture" hidden>
+        <div class="page-head"><h1>🛡 Security Posture &amp; Endpoint Protection</h1>
+          <p>Your hardening grade and live Windows Defender posture.</p></div>
+        <section class="panel posture-panel">
+          <div class="panel-head"><h2>Security Posture</h2><span class="grade-badge" id="posture-grade">—</span></div>
+          <div class="posture-score"><span id="posture-pct">0</span><small>/100 hardening</small></div>
+          <div class="posture-list" id="posture-list"></div>
+        </section>
+        <section class="panel epp-panel">
+          <div class="panel-head"><h2>🧷 Endpoint Protection</h2><span class="badge" id="epp-badge">—</span></div>
+          <div class="epp-grid" id="epp-grid"><div class="note">Reading Defender status…</div></div>
+        </section>
+      </main>
+
+      <!-- ============ THREAT INTEL ============ -->
+      <main class="view" id="view-intel" hidden>
+        <div class="page-head"><h1>🌍 Threat Intelligence · MITRE ATT&amp;CK</h1>
+          <p>KPIs, attacking countries and the ATT&amp;CK techniques observed against this host.</p></div>
+        <section class="panel intel-panel">
+          <div class="panel-head"><h2>Intelligence Rollup</h2><span class="badge" id="intel-24h">0 / 24h</span></div>
+          <div class="kpi-row" id="intel-kpis"></div>
+          <div class="intel-cols">
+            <div class="intel-col">
+              <h4>Top attacking countries</h4>
+              <div id="intel-countries" class="country-list"><div class="note">No attack origins yet</div></div>
+            </div>
+            <div class="intel-col">
+              <h4>Techniques observed (ATT&amp;CK)</h4>
+              <div id="intel-attack" class="attack-list"><div class="note">No techniques observed yet</div></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ EVENT LOG ============ -->
+      <main class="view" id="view-events" hidden>
+        <div class="page-head"><h1>📜 Event Explorer · All Logs &amp; Events</h1>
+          <p>One searchable channel for everything — attacks, scans, blocks, logons and system faults.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Events</h2><span class="badge" id="log-count">0</span></div>
+          <div class="ev-toolbar">
+            <div class="ev-filters" id="ev-filters">
+              <button class="ef on" data-efilter="">All</button>
+              <button class="ef" data-efilter="attack">Attacks</button>
+              <button class="ef" data-efilter="recon">Recon</button>
+              <button class="ef" data-efilter="auth">Auth</button>
+              <button class="ef" data-efilter="block">Blocks</button>
+              <button class="ef" data-efilter="system">System</button>
+            </div>
+            <input class="ev-search" id="ev-search" type="search" placeholder="🔍 Search events (IP, message, location)…" />
+          </div>
+          <div class="table-scroll" style="max-height:calc(100vh - 320px)">
+            <table class="data-table" id="log-table">
+              <thead><tr><th>Time</th><th>Kind</th><th>Severity</th><th>Source</th><th>Location</th><th>Message</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- ============ FIREWALL ============ -->
+      <main class="view" id="view-firewall" hidden>
+        <div class="page-head"><h1>🔥 Firewall · Active Defense</h1>
+          <p>Windows Firewall profile state and every block rule the SOC has created.</p></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Profiles &amp; Block Rules</h2><span class="badge" id="fw-count">0</span></div>
+          <div class="fw-profiles" id="fw-profiles"></div>
+          <div class="table-scroll" style="max-height:420px">
+            <table class="data-table" id="fw-table">
+              <thead><tr><th>Type</th><th>Value</th><th>Note</th><th></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+    </div><!-- /content -->
+  </div><!-- /layout -->
+
+  <footer class="statusbar">
+    <span id="sb-left">BugSniper SOC · real-time monitoring &amp; active response</span>
+    <span id="sb-right">last sync —</span>
+  </footer>
+
+  <!-- ===================== SETTINGS MODAL ===================== -->
+  <div class="modal-overlay" id="settings-modal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⚙ Settings</h3><button class="icon-btn" id="close-settings">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-section">
+          <h4>📧 Email Alerts</h4>
+          <p class="hint">Gmail users: enable 2FA and create an <b>App Password</b> (Google Account → Security → App passwords). Use that here, not your normal password.</p>
+          <label class="switch-row">
+            <span>Enable email alerts</span>
+            <input type="checkbox" id="email-enabled" />
+          </label>
+          <div class="form-grid">
+            <label>SMTP host<input id="smtp-host" placeholder="smtp.gmail.com" /></label>
+            <label>SMTP port<input id="smtp-port" placeholder="587" /></label>
+            <label>Username<input id="smtp-user" placeholder="you@gmail.com" /></label>
+            <label>App password<input id="smtp-pass" type="password" placeholder="••••••••" /></label>
+            <label>From<input id="from-addr" placeholder="you@gmail.com" /></label>
+            <label>Send alerts to<input id="to-addr" placeholder="you@gmail.com" /></label>
+            <label>Min severity
+              <select id="min-sev">
+                <option value="critical">Critical only</option>
+                <option value="high">High &amp; above</option>
+                <option value="medium">Medium &amp; above</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        <div class="form-section">
+          <h4>🛡 Active Response · Auto-Block</h4>
+          <p class="hint">When enabled, the SOC blocks an attacker in Windows Firewall <b>by itself</b> once their threat reaches the level below. Requires running as <b>Administrator</b>. Private/LAN addresses are never blocked.</p>
+          <label class="switch-row">
+            <span>Auto-block attackers via firewall</span>
+            <input type="checkbox" id="auto-block" />
+          </label>
+          <div class="form-grid">
+            <label>Auto-block at severity
+              <select id="auto-sev">
+                <option value="critical">Critical only</option>
+                <option value="high">High &amp; above</option>
+                <option value="medium">Medium &amp; above</option>
+              </select>
+            </label>
+            <label>Block duration (min, 0 = permanent)<input id="auto-mins" type="number" min="0" placeholder="60" /></label>
+          </div>
+        </div>
+        <div class="form-section">
+          <h4>🦠 RansomwareGuard</h4>
+          <p class="hint">Live behavioural ransomware defence — decoy tripwires, write-storm detection and recovery-sabotage blocking. When sure, it <b>kills the encrypting process by itself</b>. Independent of (and faster than) an antivirus scan.</p>
+          <label class="switch-row"><span>Enable RansomwareGuard</span><input type="checkbox" id="rw-enabled" /></label>
+          <label class="switch-row"><span>Auto-kill the culprit on detection</span><input type="checkbox" id="rw-autokill" /></label>
+          <label class="switch-row"><span>Seed decoy files on the Desktop (fastest trip)</span><input type="checkbox" id="rw-desktop" /></label>
+        </div>
+        <div class="form-section">
+          <h4>🧬 Behaviour EDR</h4>
+          <p class="hint">Catches hidden / fileless attacks (encoded PowerShell, LOLBins, masquerading, C2 beaconing) by watching behaviour — often before a signature scan would.</p>
+          <label class="switch-row"><span>Enable Behaviour EDR</span><input type="checkbox" id="beh-enabled" /></label>
+          <label class="switch-row"><span>Auto-kill on critical-confidence threats</span><input type="checkbox" id="beh-autokill" /></label>
+        </div>
+        <div class="form-section">
+          <h4>🎚 Detection Sensitivity</h4>
+          <p class="hint">Thresholds the engine uses to flag one source IP. Lower = more sensitive.</p>
+          <div class="form-grid">
+            <label>Recon — probed ports<input id="d-recon" type="number" min="1" placeholder="2" /></label>
+            <label>Port scan — probed ports<input id="d-portscan" type="number" min="2" placeholder="6" /></label>
+            <label>Brute force — failed logons<input id="d-bruteforce" type="number" min="2" placeholder="4" /></label>
+            <label>Flood — inbound conns<input id="d-flood" type="number" min="3" placeholder="25" /></label>
+          </div>
+        </div>
+        <div id="settings-msg" class="settings-msg"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="test-email">Send test email</button>
+        <button class="btn primary" id="save-settings">Save settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action-result toasts (block/kill confirmations only — no alert spam) -->
+  <div class="toast-wrap" id="toast-wrap"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
